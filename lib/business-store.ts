@@ -1,4 +1,5 @@
 import "server-only";
+import "./blob-env";
 import { del, list, put } from "@vercel/blob";
 import { DEFAULT_BUSINESS, sanitizeBusiness, type BusinessProfile } from "./business";
 
