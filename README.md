@@ -12,7 +12,7 @@ dictate the idea, download the MP4, copy the caption).
 1. **Login**: one shared password (`APP_PASSWORD`). A signed, httpOnly cookie keeps you
    logged in for 30 days. `middleware.ts` guards every page and API route.
 2. **Upload**: the browser uploads clips (and an optional voice note) straight to
-   **Vercel Blob** via `upload()` and `/api/blob` (`handleUpload`). Files never pass through
+   **Vercel Blob** via `uploadPresigned()` and `/api/blob` (`handleUploadPresigned` + `issueSignedToken`). Files never pass through
    the Next.js server, so the 4.5 MB serverless body limit doesn't apply. Max 200 MB per file,
    up to 10 clips.
 3. **Start the job**: `POST /api/jobs` makes a `job_id` (UUID) and calls the n8n webhook:
@@ -84,7 +84,7 @@ npm run dev                  # http://localhost:3000
 | `N8N_WEBHOOK_URL` | n8n webhook that starts a render |
 | `N8N_WEBHOOK_SECRET` | Sent as the `x-tool-secret` header; check it in n8n |
 | `MEDIA_BASE_URL` | Public folder where n8n writes `<job_id>/status.json` and `<job_id>/final.mp4`, e.g. `https://audio.shortsvid.com/fencegentz` (no trailing slash) |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob token. On Vercel, create a Blob store (Storage tab) and connect it to the project; the variable is added for you. For local dev, pull it with `vercel env pull` |
+| `BLOB_STORE_ID` (+ `BLOB_WEBHOOK_PUBLIC_KEY`) | Added automatically when you connect a Vercel Blob store (Storage tab → Blob, public) to the project; the SDK authenticates with Vercel's OIDC token. Older stores give `BLOB_READ_WRITE_TOKEN` instead, which also works. For local dev, `vercel env pull` |
 
 Changing `SESSION_SECRET` logs everyone out.
 

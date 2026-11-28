@@ -1,6 +1,6 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
+import { uploadPresigned as upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Logo from "./Logo";
 import { InstallButton } from "./pwa";
