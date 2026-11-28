@@ -9,6 +9,28 @@ const MAX_CLIPS = 10;
 const MAX_BYTES = 200 * 1024 * 1024;
 const POLL_MS = 5_000;
 const TIMEOUT_MS = 15 * 60 * 1000;
+// n8n writes status.json within seconds of starting. If it never appears, the
+// job was rejected before it began (n8n replies to the webhook right away).
+const NO_START_MS = 3 * 60 * 1000;
+const JOB_KEY = "fg-current-job";
+
+type SavedJob = { jobId: string; startedAt: number };
+
+function saveJob(job: SavedJob | null) {
+  try {
+    if (job) localStorage.setItem(JOB_KEY, JSON.stringify(job));
+    else localStorage.removeItem(JOB_KEY);
+  } catch {}
+}
+
+function loadJob(): SavedJob | null {
+  try {
+    const j = JSON.parse(localStorage.getItem(JOB_KEY) || "null");
+    return j && typeof j.jobId === "string" && typeof j.startedAt === "number" ? j : null;
+  } catch {
+    return null;
+  }
+}
 
 type Clip = {
   id: string;
@@ -140,6 +162,15 @@ export default function Home() {
 
   useEffect(() => {
     setSpeechSupported(!!getSpeechRecognition());
+    // Reopened the app while a video was being made: pick the job back up.
+    const saved = loadJob();
+    if (saved) {
+      setJobId(saved.jobId);
+      setStartedAt(saved.startedAt);
+      setNow(Date.now());
+      setPhase("processing");
+      poll(saved.jobId, saved.startedAt);
+    }
     return () => {
       clipsRef.current.forEach((c) => URL.revokeObjectURL(c.preview));
       if (pollRef.current) clearTimeout(pollRef.current);
@@ -312,7 +343,15 @@ export default function Home() {
 
   function poll(id: string, started: number) {
     stopPolling();
+    let everStarted = false;
     const tick = async () => {
+      if (!everStarted && Date.now() - started > NO_START_MS) {
+        setError(
+          "The video server never started this job (no progress after 3 minutes). Check that the n8n workflow is active, then try again.",
+        );
+        setPhase("failed");
+        return;
+      }
       if (Date.now() - started > TIMEOUT_MS) {
         setError("This is taking longer than 15 minutes. The video may still finish; try Retry later or start over.");
         setPhase("failed");
@@ -326,6 +365,7 @@ export default function Home() {
         }
         if (res.ok) {
           const s = (await res.json()) as JobStatus;
+          if (s.status !== "queued") everStarted = true;
           setStatus(s);
           if (s.status === "done") {
             setCaption(buildCaption(s));
@@ -395,6 +435,7 @@ export default function Home() {
       setPhase("processing");
       const started = Date.now();
       setStartedAt(started);
+      saveJob({ jobId: data.jobId, startedAt: started });
       poll(data.jobId, started);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -403,21 +444,29 @@ export default function Home() {
   }
 
   function retry() {
+    if (!clips.length) {
+      // Job was resumed after reopening the app, so the clips aren't here any more.
+      startNew();
+      return;
+    }
     // Timed out while the server may still be working: resume polling the same job.
     if (jobId && status?.status !== "failed" && error.startsWith("This is taking longer")) {
       setError("");
       setPhase("processing");
       const started = Date.now();
       setStartedAt(started);
+      saveJob({ jobId, startedAt: started });
       poll(jobId, started);
       return;
     }
     setJobId(null);
+    saveJob(null);
     void generate();
   }
 
   function startNew() {
     stopPolling();
+    saveJob(null);
     recRef.current?.stop();
     mediaRef.current?.stop();
     clips.forEach((c) => URL.revokeObjectURL(c.preview));
@@ -545,7 +594,7 @@ export default function Home() {
             <div className="status-step">{stepText}</div>
             <div className="status-sub">
               {phase === "processing"
-                ? `Elapsed ${fmtElapsed(now - startedAt)} · usually a few minutes. You can keep this tab open.`
+                ? `Elapsed ${fmtElapsed(now - startedAt)} · usually a few minutes. You can close the app; it picks up where it left off when you come back.`
                 : "Keep this tab open until uploads finish."}
             </div>
             {phase === "uploading" && (
@@ -570,10 +619,12 @@ export default function Home() {
               <section className="card">
                 <div className="alert">{error || "Something went wrong."}</div>
                 <div className="row">
-                  <button className="btn btn-primary" onClick={retry}>
-                    ↻ Retry
-                  </button>
-                  <button className="btn" onClick={startNew}>
+                  {clips.length > 0 && (
+                    <button className="btn btn-primary" onClick={retry}>
+                      ↻ Retry
+                    </button>
+                  )}
+                  <button className={clips.length ? "btn" : "btn btn-primary"} onClick={startNew}>
                     Start new
                   </button>
                 </div>
