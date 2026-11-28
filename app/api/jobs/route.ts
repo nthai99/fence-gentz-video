@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isBlobUrl } from "@/lib/validate";
 import { businessToPrompt } from "@/lib/business";
 import { loadBusiness } from "@/lib/business-store";
+import { saveItem } from "@/lib/history-store";
 
 export const runtime = "nodejs";
 
@@ -72,6 +73,23 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("n8n webhook error", err);
     return NextResponse.json({ error: "Could not reach the video service" }, { status: 502 });
+  }
+
+  // Add it to the library right away (best effort; the job runs either way).
+  try {
+    const now = new Date().toISOString();
+    await saveItem({
+      jobId,
+      createdAt: now,
+      updatedAt: now,
+      status: "processing",
+      idea: payload.idea,
+      clipUrls: clipUrls as string[],
+      ideaAudioUrl: payload.idea_audio_url,
+      posted: false,
+    });
+  } catch (err) {
+    console.error("history create failed", err);
   }
 
   return NextResponse.json({ jobId });

@@ -277,3 +277,38 @@ textarea.field-input { min-height: 0; padding-right: 12px; }
   .topbar .link-btn { padding: 6px 10px; }
   .header-actions { gap: 6px; }
 }
+
+/* ---------- library ---------- */
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; }
+.tab {
+  flex: 1 0 auto; border: 1px solid var(--border); background: #fff; border-radius: 999px;
+  padding: 8px 12px; font-size: 0.9rem; cursor: pointer; color: var(--wood-900); min-height: 40px;
+}
+.tab-on { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+.tab-count { opacity: 0.75; font-size: 0.8rem; margin-left: 2px; }
+.lib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.lib-item { margin: 0; }
+.lib-posted { opacity: 0.9; }
+.lib-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 4px; }
+.lib-date { color: var(--muted); font-size: 0.85rem; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--wood-100); color: var(--wood-700); white-space: nowrap; }
+.badge-ok { background: var(--green-100); color: var(--green-800); }
+.badge-wait { background: #eef3fb; color: #2c4f86; }
+.badge-fail { background: var(--danger-bg); color: var(--danger); }
+.lib-title { font-weight: 800; font-size: 1.08rem; color: var(--wood-900); margin-bottom: 10px; }
+.lib-error { color: var(--danger); font-size: 0.9rem; margin-bottom: 10px; }
+.lib-play {
+  width: 100%; height: 120px; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 12px;
+  background: linear-gradient(135deg, var(--green-800), var(--wood-700)); color: #fff; font-size: 1.1rem; font-weight: 700;
+}
+.lib-player { max-height: 60vh; }
+.lib-actions .btn { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+.btn-posted { background: var(--green-100); border-color: var(--green-600); color: var(--green-800); }
+.lib-caption { margin-top: 12px; }
+.lib-caption summary { cursor: pointer; font-weight: 600; color: var(--wood-900); padding: 6px 0; }
+.lib-caption .caption-box { margin-top: 6px; width: 100%; }
+.lib-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; min-height: 36px; }
+.lib-delete {
+  background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 0.88rem; padding: 8px 4px;
+}
+.lib-delete:disabled { opacity: 0.4; cursor: default; }

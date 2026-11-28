@@ -2,8 +2,10 @@
 
 import { uploadPresigned as upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Logo from "./Logo";
 import { InstallButton } from "./pwa";
+import { buildCaption } from "@/lib/caption";
 
 const MAX_CLIPS = 10;
 const MAX_BYTES = 200 * 1024 * 1024;
@@ -89,19 +91,6 @@ function fmtElapsed(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function buildCaption(s: JobStatus): string {
-  const tags = Array.isArray(s.hashtags)
-    ? s.hashtags
-    : typeof s.hashtags === "string"
-      ? s.hashtags.split(/[\s,]+/)
-      : [];
-  const tagLine = tags
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .map((t) => (t.startsWith("#") ? t : `#${t}`))
-    .join(" ");
-  return [s.caption?.trim(), tagLine].filter(Boolean).join("\n\n");
-}
 
 // Minimal typing for the Web Speech API (not in lib.dom for all TS versions).
 type SpeechRec = {
@@ -370,6 +359,7 @@ export default function Home() {
           if (s.status === "done") {
             setCaption(buildCaption(s));
             setPhase("done");
+            syncLibrary(id, started);
             return;
           }
           if (s.status === "failed") {
@@ -484,9 +474,36 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  async function logout() {
-    await fetch("/api/login", { method: "DELETE" }).catch(() => {});
-    window.location.href = "/login";
+  // Make sure the finished video is in the Library, and show the caption saved
+  // there (it may have been edited in the Library already).
+  const savedCaptionRef = useRef("");
+  async function syncLibrary(id: string, started: number) {
+    try {
+      const res = await fetch("/api/history", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jobId: id, startedAt: started }),
+      });
+      if (!res.ok) return;
+      const { item } = await res.json();
+      if (item?.caption) {
+        savedCaptionRef.current = item.caption;
+        setCaption(item.caption);
+      }
+    } catch {
+      /* the Library is a convenience; the video is still downloadable here */
+    }
+  }
+
+  async function saveCaptionToLibrary() {
+    if (!jobId || caption === savedCaptionRef.current) return;
+    const text = caption;
+    const res = await fetch(`/api/history/${jobId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ caption: text }),
+    }).catch(() => null);
+    if (res?.ok) savedCaptionRef.current = text;
   }
 
   async function copyCaption() {
@@ -536,12 +553,12 @@ export default function Home() {
             </div>
           </div>
           <div className="header-actions">
+            <Link className="link-btn" href="/library">
+              📚 Library
+            </Link>
             <a className="link-btn" href="/settings" aria-label="Business info settings">
               ⚙ Info
             </a>
-            <button className="link-btn" onClick={logout}>
-              Log out
-            </button>
           </div>
         </div>
       </header>
@@ -577,6 +594,7 @@ export default function Home() {
               className="caption-box"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
+              onBlur={saveCaptionToLibrary}
             />
             <div className="row" style={{ marginTop: 10 }}>
               <button className="btn btn-wood" onClick={copyCaption} disabled={!caption}>
@@ -587,6 +605,9 @@ export default function Home() {
               </button>
               {copied && <span className="toast">Copied!</span>}
             </div>
+            <p className="hint" style={{ marginTop: 14, marginBottom: 0 }}>
+              Saved in your <a href="/library">📚 Library</a>, so you can download it and the caption again later.
+            </p>
           </section>
         ) : busy ? (
           <section className="card status" aria-live="polite">

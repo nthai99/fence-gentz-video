@@ -14,7 +14,7 @@ function todayInHouston(): string {
   }).format(new Date());
 }
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   if (!UUID_RE.test(id)) {
     return NextResponse.json({ error: "Invalid job id" }, { status: 400 });
@@ -33,9 +33,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     );
   }
 
+  // Library downloads pass the day the video was made (?date=YYYY-MM-DD).
+  const asked = new URL(req.url).searchParams.get("date") || "";
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayInHouston();
   const headers = new Headers({
     "content-type": "video/mp4",
-    "content-disposition": `attachment; filename="fence-gentz-${todayInHouston()}.mp4"`,
+    "content-disposition": `attachment; filename="fence-gentz-${day}-${id.slice(0, 4)}.mp4"`,
     "cache-control": "no-store",
   });
   const len = upstream.headers.get("content-length");
