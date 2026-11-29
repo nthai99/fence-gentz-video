@@ -214,12 +214,13 @@ function LibraryCard({
 
   async function remove() {
     const label = item.title ? `"${item.title}"` : "this video";
-    if (!confirm(`Delete ${label} from the Library? This can't be undone.`)) return;
+    if (!confirm(`Delete ${label}? The video is removed from the Library and the server. This can't be undone.`)) return;
     setBusy(true);
     const res = await fetch(`/api/history/${item.jobId}`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
-    if (res?.ok || res?.status === 404) onDelete(item.jobId);
-    else flash("Couldn't delete");
+    if (res?.ok || res?.status === 404) return onDelete(item.jobId);
+    const data = await res?.json().catch(() => null);
+    flash(data?.error || "Couldn't delete");
   }
 
   const done = item.status === "done";

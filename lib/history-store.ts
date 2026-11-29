@@ -179,7 +179,7 @@ export async function patchItem(
   return saveItem(next);
 }
 
-/** Removes the record and the uploaded clips. The finished MP4 stays on the video server. */
+/** Removes the record and the uploaded clips (the route deletes the video-server copy first). */
 export async function deleteItem(jobId: string): Promise<boolean> {
   const rows = await listAll(`${ROOT}${jobId}/`);
   if (!rows.length) return false;
