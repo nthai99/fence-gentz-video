@@ -1,0 +1,10 @@
+name = "fence-gentz-media"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "fence-gentz-videos"
+
+# UPLOAD_SECRET is set with: npx wrangler secret put UPLOAD_SECRET

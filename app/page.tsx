@@ -549,7 +549,10 @@ export default function Home() {
             <Logo />
             <div>
               <div className="brand-name">Fence Gentz Video Maker</div>
-              <div className="brand-sub">Clips in, finished video out</div>
+              <div className="brand-sub">
+                Clips in, finished video out
+                {process.env.NEXT_PUBLIC_APP_VARIANT ? ` · ${process.env.NEXT_PUBLIC_APP_VARIANT}` : ""}
+              </div>
             </div>
           </div>
           <div className="header-actions">

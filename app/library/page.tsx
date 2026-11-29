@@ -88,7 +88,10 @@ export default function LibraryPage() {
             <Logo />
             <div>
               <div className="brand-name">Library</div>
-              <div className="brand-sub">Every video you&apos;ve made</div>
+              <div className="brand-sub">
+                Every video you&apos;ve made
+                {process.env.NEXT_PUBLIC_APP_VARIANT ? ` · ${process.env.NEXT_PUBLIC_APP_VARIANT}` : ""}
+              </div>
             </div>
           </div>
           <div className="header-actions">

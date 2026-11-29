@@ -7,7 +7,8 @@ import { isBlobUrl, mediaBase } from "./validate";
 // One record per video, stored in Vercel Blob as history/<jobId>/record-<random>.json.
 // Every save writes a new random-suffixed blob (so the Blob CDN never serves a
 // stale copy) and deletes the older ones for that job; the newest one wins.
-const ROOT = "history/";
+// HISTORY_PREFIX keeps a second copy of the app (e.g. the Mac + R2 test) in its own Library.
+const ROOT = `${(process.env.HISTORY_PREFIX || "history").replace(/\/+$/, "")}/`;
 const STALE_MS = 45 * 60 * 1000; // a job with no result after this is reported as failed
 
 export type HistoryItem = {

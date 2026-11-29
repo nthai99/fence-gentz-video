@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { deleteItem, patchItem } from "@/lib/history-store";
-import { UUID_RE } from "@/lib/validate";
+import { mediaBase, UUID_RE } from "@/lib/validate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,9 +28,26 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 }
 
-// Removes the job's folder (final MP4 + status.json) on the video server via the
-// n8n "Delete Request" webhook, which lives next to the job webhook at <url>-delete.
+// Removes the job's files (final MP4 + status.json) from where the videos are stored:
+// - MEDIA_UPLOAD_SECRET set (Mac + Cloudflare R2): DELETE <MEDIA_BASE_URL>/<id>/ on the media Worker.
+// - otherwise (Linux server): the n8n "Delete Request" webhook at <N8N_WEBHOOK_URL>-delete.
 async function deleteOnVideoServer(jobId: string): Promise<boolean> {
+  const uploadSecret = process.env.MEDIA_UPLOAD_SECRET;
+  if (uploadSecret) {
+    try {
+      const res = await fetch(`${mediaBase()}/${jobId}/`, {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${uploadSecret}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) console.error("R2 delete failed", res.status, (await res.text().catch(() => "")).slice(0, 300));
+      return res.ok;
+    } catch (err) {
+      console.error("R2 delete error", err);
+      return false;
+    }
+  }
   const base = process.env.N8N_WEBHOOK_URL;
   const secret = process.env.N8N_WEBHOOK_SECRET;
   if (!base || !secret) return false;
